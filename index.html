@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Pramuka Penegak</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .attendance-btn.selected { transform: scale(0.95); box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+        .penegak-gradient { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); }
+        .login-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-50 min-h-screen">
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-container">
+        <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-md mx-4">
+            <div class="text-center mb-8">
+                <div class="text-6xl mb-4">🏕️</div>
+                <h1 class="text-2xl font-bold text-gray-800 mb-2">Absensi Pramuka</h1>
+                <h2 class="text-xl font-semibold text-blue-600 mb-1">ANDALANTA</h2>
+                <h2 class="text-xl font-semibold text-blue-600 mb-1">SMK Negeri 10 Jeneponto</h2>
+                <p class="text-sm text-gray-600">Gugus Depan 08.003 & 08.004</p>
+            </div>
+            
+            <form onsubmit="login(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                    <input type="text" id="username" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Masukkan username">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <input type="password" id="password" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Masukkan password">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                    🔐 Masuk
+                </button>
+            </form>
+            
+            <div class="mt-6 p-3 bg-gray-50 rounded-md text-xs text-gray-600">
+                
+                
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header id="main-header" class="penegak-gradient text-white shadow-lg" style="display: none;">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="text-2xl">🏕️</div>
+                    <div>
+                        <h1 class="text-2xl font-bold">ANDALANTA</h1>
+                        <p class="text-blue-100 text-sm">Maulana Hasanuddin Karaeng ilau' - I Fatimah Daeng Takontu</p>
+                        <p class="text-blue-100 text-sm">Gugus Depan 08.003 - 08.004</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="text-sm bg-blue-700 px-3 py-1 rounded-full">
+                        👤 <span id="admin-name">Admin Panel</span>
+                    </div>
+                    <button onclick="logout()" class="text-sm bg-red-600 hover:bg-red-700 px-3 py-1 rounded-full transition-colors">
+                        🚪 Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="main-content" class="container mx-auto px-6 py-8" style="display: none;">
+        <!-- Navigation Tabs -->
+        <div class="bg-white rounded-lg shadow-md mb-8">
+            <div class="flex border-b overflow-x-auto">
+                <button onclick="showTab('absensi')" id="tab-absensi" class="px-6 py-4 font-medium text-blue-600 border-b-2 border-blue-600 whitespace-nowrap">
+                    📝 Daftar Hadir
+                </button>
+                <button onclick="showTab('anggota')" id="tab-anggota" class="px-6 py-4 font-medium text-gray-500 hover:text-blue-600 whitespace-nowrap">
+                    👥 Kelola Anggota
+                </button>
+                <button onclick="showTab('pembina')" id="tab-pembina" class="px-6 py-4 font-medium text-gray-500 hover:text-blue-600 whitespace-nowrap">
+                    👨‍🏫 Kelola Pembina
+                </button>
+                <button onclick="showTab('mabigus')" id="tab-mabigus" class="px-6 py-4 font-medium text-gray-500 hover:text-blue-600 whitespace-nowrap">
+                    🏛️ Kelola Mabigus
+                </button>
+                <button onclick="showTab('laporan')" id="tab-laporan" class="px-6 py-4 font-medium text-gray-500 hover:text-blue-600 whitespace-nowrap">
+                    📊 Laporan
+                </button>
+            </div>
+        </div>
+
+        <!-- Tab Content: Daftar Hadir -->
+        <div id="content-absensi" class="tab-content fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Form Absensi -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-xl font-semibold mb-6 text-gray-800">📋 Daftar Hadir Hari Ini</h2>
+                        
+                        <div class="mb-6 p-4 bg-blue-50 rounded-lg border-l-4 border-blue-500">
+                            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                                <div>
+                                    <p class="font-medium text-gray-800" id="current-date"></p>
+                                    <p class="text-sm text-gray-600">Kegiatan: <span id="activity-name" class="font-medium text-blue-600">Latihan Rutin</span></p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <select id="activity-select" onchange="changeActivity()" class="text-sm bg-blue-600 text-white px-3 py-1 rounded-md border-0 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <option value="Latihan Rutin">Latihan Rutin</option>
+                                        <option value="Perkemahan">Perkemahan</option>
+                                        <option value="Bakti Sosial">Bakti Sosial</option>
+                                        <option value="Rapat Dewan Ambalan">Rapat Dewan Ambalan</option>
+                                        <option value="Upacara Hari Nasional">Upacara Hari Nasional</option>
+                                        <option value="Pelatihan Kepemimpinan">Pelatihan Kepemimpinan</option>
+                                        <option value="Lomba Penegak">Lomba Penegak</option>
+                                        <option value="custom">➕ Tambah Kegiatan Baru</option>
+                                    </select>
+                                    <button onclick="showCustomActivityModal()" class="text-sm bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-md transition-colors">
+                                        ⚙️ Kelola
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Absensi Pembina -->
+                        <div class="mb-6 bg-purple-50 rounded-lg p-4 border-l-4 border-purple-500">
+                            <h3 class="text-lg font-semibold mb-4 text-purple-800">👨‍🏫 Absensi Pembina</h3>
+                            <div class="space-y-3" id="pembina-attendance-list">
+                                <!-- Akan diisi oleh JavaScript -->
+                            </div>
+                        </div>
+
+                        <!-- Absensi Mabigus -->
+                        <div class="mb-6 bg-orange-50 rounded-lg p-4 border-l-4 border-orange-500">
+                            <h3 class="text-lg font-semibold mb-4 text-orange-800">🏛️ Absensi Mabigus</h3>
+                            <div class="space-y-3" id="mabigus-attendance-list">
+                                <!-- Akan diisi oleh JavaScript -->
+                            </div>
+                        </div>
+
+                        <!-- Absensi Anggota Putra -->
+                        <div class="mb-6 bg-blue-50 rounded-lg p-4 border-l-4 border-blue-500">
+                            <h3 class="text-lg font-semibold mb-4 text-blue-800">👨 Absensi Anggota Putra</h3>
+                            <div class="space-y-3" id="attendance-list-putra">
+                                <!-- Akan diisi oleh JavaScript -->
+                            </div>
+                        </div>
+
+                        <!-- Absensi Anggota Putri -->
+                        <div class="mb-6 bg-pink-50 rounded-lg p-4 border-l-4 border-pink-500">
+                            <h3 class="text-lg font-semibold mb-4 text-pink-800">👩 Absensi Anggota Putri</h3>
+                            <div class="space-y-3" id="attendance-list-putri">
+                                <!-- Akan diisi oleh JavaScript -->
+                            </div>
+                        </div>
+
+                        <!-- Gender Statistics -->
+                        <div class="mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                <h4 class="font-semibold text-blue-800 mb-2">👨 Statistik Putra</h4>
+                                <div class="text-sm text-blue-700">
+                                    Total: <span id="putra-total">0</span> | 
+                                    Hadir: <span id="putra-present">0</span> | 
+                                    Tidak Hadir: <span id="putra-absent">0</span>
+                                </div>
+                            </div>
+                            <div class="bg-pink-50 p-4 rounded-lg border-l-4 border-pink-500">
+                                <h4 class="font-semibold text-pink-800 mb-2">👩 Statistik Putri</h4>
+                                <div class="text-sm text-pink-700">
+                                    Total: <span id="putri-total">0</span> | 
+                                    Hadir: <span id="putri-present">0</span> | 
+                                    Tidak Hadir: <span id="putri-absent">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 flex justify-between items-center">
+                            <button onclick="saveAttendance()" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-6 rounded-md transition-colors">
+                                💾 Simpan Absensi
+                            </button>
+                            <div class="text-sm text-gray-600">
+                                Total Anggota: <span id="total-members">0</span> | Hadir: <span id="present-count">0</span> | Tidak Hadir: <span id="absent-count">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistik Hari Ini -->
+                <div class="space-y-6">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">📊 Statistik Hari Ini</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                                <span class="text-green-700 font-medium">✅ Hadir</span>
+                                <span class="text-2xl font-bold text-green-600" id="stats-present">0</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-red-50 rounded-lg">
+                                <span class="text-red-700 font-medium">❌ Tidak Hadir</span>
+                                <span class="text-2xl font-bold text-red-600" id="stats-absent">0</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-yellow-50 rounded-lg">
+                                <span class="text-yellow-700 font-medium">⏰ Terlambat</span>
+                                <span class="text-2xl font-bold text-yellow-600" id="stats-late">0</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg" id="stats-not-participating" style="display: none;">
+                                <span class="text-gray-700 font-medium">🚫 Tidak Diikutkan</span>
+                                <span class="text-2xl font-bold text-gray-600" id="stats-not-participating-count">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800">🕐 Waktu Absensi</h3>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-blue-600" id="current-time"></div>
+                            <p class="text-sm text-gray-600 mt-2">Waktu saat ini</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Kelola Anggota -->
+        <div id="content-anggota" class="tab-content" style="display: none;">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Form Tambah Anggota Putra -->
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
+                    <h2 class="text-xl font-semibold mb-6 text-blue-800">👨 Tambah Anggota Putra</h2>
+                    
+                    <form onsubmit="addMember(event, 'Putra')" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap</label>
+                            <input type="text" id="member-name-putra" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Gugus Depan</label>
+                            <select id="member-gudep-putra" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Pilih Gugus Depan</option>
+                                <option value="08.003">08.003 - Maulana Hasanuddin Karaeng ilau'</option>
+                                <option value="08.004">08.004 - I Fatimah Daeng Takontu</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nomor Anggota</label>
+                            <input type="text" id="member-number-putra" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Jabatan</label>
+                            <select id="member-position-putra" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Pilih Jabatan</option>
+                                <option value="Anggota">Anggota</option>
+                                <option value="Pemimpin Sangga">Pemimpin Sangga</option>
+                                <option value="Wakil Pemimpin Sangga">Wakil Pemimpin Sangga</option>
+                                <option value="Pradana">Pradana</option>
+                                <option value="Wakil Pradana">Wakil Pradana</option>
+                                <option value="Kerani">Kerani</option>
+                                <option value="Juru Uang">Juru Uang</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                            👨 Tambah Anggota Putra
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Form Tambah Anggota Putri -->
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-pink-500">
+                    <h2 class="text-xl font-semibold mb-6 text-pink-800">👩 Tambah Anggota Putri</h2>
+                    
+                    <form onsubmit="addMember(event, 'Putri')" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap</label>
+                            <input type="text" id="member-name-putri" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Gugus Depan</label>
+                            <select id="member-gudep-putri" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500">
+                                <option value="">Pilih Gugus Depan</option>
+                                <option value="08.003">08.003 - Maulana Hasanuddin Karaeng ilau'</option>
+                                <option value="08.004">08.004 - I Fatimah Daeng Takontu</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nomor Anggota</label>
+                            <input type="text" id="member-number-putri" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Jabatan</label>
+                            <select id="member-position-putri" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500">
+                                <option value="">Pilih Jabatan</option>
+                                <option value="Anggota">Anggota</option>
+                                <option value="Pemimpin Sangga">Pemimpin Sangga</option>
+                                <option value="Wakil Pemimpin Sangga">Wakil Pemimpin Sangga</option>
+                                <option value="Pradana">Pradana</option>
+                                <option value="Wakil Pradana">Wakil Pradana</option>
+                                <option value="Kerani">Kerani</option>
+                                <option value="Juru Uang">Juru Uang</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-pink-600 hover:bg-pink-700 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                            👩 Tambah Anggota Putri
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Daftar Anggota -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-gray-800">👥 Daftar Anggota</h2>
+                        <div class="text-sm text-gray-600">
+                            Total: <span id="member-count">0</span> anggota
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <input type="text" id="search-member" placeholder="Cari anggota..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" onkeyup="searchMembers()">
+                    </div>
+
+                    <!-- Statistics by Gender -->
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="bg-blue-50 p-3 rounded-lg text-center border-l-4 border-blue-500">
+                            <div class="text-lg font-bold text-blue-600" id="putra-count">0</div>
+                            <div class="text-sm text-blue-700">👨 Anggota Putra</div>
+                        </div>
+                        <div class="bg-pink-50 p-3 rounded-lg text-center border-l-4 border-pink-500">
+                            <div class="text-lg font-bold text-pink-600" id="putri-count">0</div>
+                            <div class="text-sm text-pink-700">👩 Anggota Putri</div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 max-h-96 overflow-y-auto" id="members-list">
+                        <!-- Akan diisi oleh JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Kelola Pembina -->
+        <div id="content-pembina" class="tab-content" style="display: none;">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Form Tambah Pembina -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-6 text-gray-800">➕ Tambah Pembina Baru</h2>
+                    
+                    <form onsubmit="addPembina(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap</label>
+                            <input type="text" id="pembina-name" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Jenis Kelamin</label>
+                            <select id="pembina-gender" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Pilih Jenis Kelamin</option>
+                                <option value="Putra">Putra</option>
+                                <option value="Putri">Putri</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                            ➕ Tambah Pembina
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Daftar Pembina -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-gray-800">👨‍🏫 Daftar Pembina</h2>
+                        <div class="text-sm text-gray-600">
+                            Total: <span id="pembina-count">0</span> pembina
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <input type="text" id="search-pembina" placeholder="Cari pembina..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" onkeyup="searchPembina()">
+                    </div>
+
+                    <div class="space-y-3 max-h-96 overflow-y-auto" id="pembina-list">
+                        <!-- Akan diisi oleh JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Kelola Mabigus -->
+        <div id="content-mabigus" class="tab-content" style="display: none;">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Form Tambah Mabigus -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-6 text-gray-800">➕ Tambah Mabigus Baru</h2>
+                    
+                    <form onsubmit="addMabigus(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap</label>
+                            <input type="text" id="mabigus-name" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Jenis Kelamin</label>
+                            <select id="mabigus-gender" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                <option value="">Pilih Jenis Kelamin</option>
+                                <option value="Putra">Putra</option>
+                                <option value="Putri">Putri</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Jabatan</label>
+                            <select id="mabigus-position" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                <option value="">Pilih Jabatan</option>
+                                <option value="Ketua Majelis Pembimbing Gugus">Ketua Majelis Pembimbing Gugus</option>
+                                <option value="Anggota">Anggota</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                            ➕ Tambah Mabigus
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Daftar Mabigus -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-gray-800">🏛️ Daftar Mabigus</h2>
+                        <div class="text-sm text-gray-600">
+                            Total: <span id="mabigus-count">0</span> mabigus
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <input type="text" id="search-mabigus" placeholder="Cari mabigus..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500" onkeyup="searchMabigus()">
+                    </div>
+
+                    <div class="space-y-3 max-h-96 overflow-y-auto" id="mabigus-list">
+                        <!-- Akan diisi oleh JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Laporan -->
+        <div id="content-laporan" class="tab-content" style="display: none;">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Filter Laporan -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-6 text-gray-800">🔍 Filter Laporan</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Periode</label>
+                            <select id="report-period" onchange="generateReport()" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="today">Hari Ini</option>
+                                <option value="week">Minggu Ini</option>
+                                <option value="month">Bulan Ini</option>
+                                <option value="all">Semua Data</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Gugus Depan</label>
+                            <select id="report-gudep" onchange="generateReport()" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="all">Semua Gugus Depan</option>
+                                <option value="08.003">08.003 - Maulana Hasanuddin</option>
+                                <option value="08.004">08.004 - I Fatimah Daeng Takontu</option>
+                            </select>
+                        </div>
+                        <button onclick="exportReportPDF()" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-md transition-colors mb-2">
+                            📄 Export PDF
+                        </button>
+                        <button onclick="exportReport()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                            📝 Export TXT
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Laporan -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-xl font-semibold mb-6 text-gray-800">📈 Ringkasan Kehadiran</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div class="bg-green-50 p-4 rounded-lg text-center">
+                                <div class="text-2xl font-bold text-green-600" id="report-total-present">0</div>
+                                <div class="text-sm text-green-700">Total Hadir</div>
+                            </div>
+                            <div class="bg-red-50 p-4 rounded-lg text-center">
+                                <div class="text-2xl font-bold text-red-600" id="report-total-absent">0</div>
+                                <div class="text-sm text-red-700">Total Tidak Hadir</div>
+                            </div>
+                            <div class="bg-blue-50 p-4 rounded-lg text-center">
+                                <div class="text-2xl font-bold text-blue-600" id="report-attendance-rate">0%</div>
+                                <div class="text-sm text-blue-700">Tingkat Kehadiran</div>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-2 text-left">Tanggal</th>
+                                        <th class="px-4 py-2 text-left">Kegiatan</th>
+                                        <th class="px-4 py-2 text-center">Hadir</th>
+                                        <th class="px-4 py-2 text-center">Tidak Hadir</th>
+                                        <th class="px-4 py-2 text-center">Persentase</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-table">
+                                    <!-- Akan diisi oleh JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Daftar Anggota -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-xl font-semibold mb-6 text-gray-800">👥 Daftar Anggota Terdaftar</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div class="bg-blue-50 p-3 rounded-lg text-center">
+                                <div class="text-lg font-bold text-blue-600" id="report-gudep-003-count">0</div>
+                                <div class="text-sm text-blue-700">Gudep 08.003</div>
+                            </div>
+                            <div class="bg-purple-50 p-3 rounded-lg text-center">
+                                <div class="text-lg font-bold text-purple-600" id="report-gudep-004-count">0</div>
+                                <div class="text-sm text-purple-700">Gudep 08.004</div>
+                            </div>
+                        </div>
+
+                        <div class="max-h-64 overflow-y-auto">
+                            <div class="space-y-2" id="report-members-list">
+                                <!-- Akan diisi oleh JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Activity Modal -->
+    <div id="custom-activity-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">⚙️ Kelola Kegiatan</h3>
+                <button onclick="hideCustomActivityModal()" class="text-gray-500 hover:text-gray-700">
+                    ✕
+                </button>
+            </div>
+            
+            <!-- Add New Activity Form -->
+            <div class="mb-6">
+                <h4 class="font-medium text-gray-700 mb-3">➕ Tambah Kegiatan Baru</h4>
+                <form onsubmit="addCustomActivity(event)" class="space-y-3">
+                    <input type="text" id="new-activity-name" placeholder="Nama kegiatan baru..." required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                        ➕ Tambah Kegiatan
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Custom Activities List -->
+            <div class="mb-4">
+                <h4 class="font-medium text-gray-700 mb-3">📋 Kegiatan Kustom</h4>
+                <div class="max-h-48 overflow-y-auto space-y-2" id="custom-activities-list">
+                    <!-- Will be filled by JavaScript -->
+                </div>
+            </div>
+            
+            <div class="flex justify-end">
+                <button onclick="hideCustomActivityModal()" class="bg-gray-500 hover:bg-gray-600 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Activity Input Modal -->
+    <div id="custom-activity-input-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">➕ Tambah Kegiatan Baru</h3>
+                <button onclick="hideCustomActivityInputModal()" class="text-gray-500 hover:text-gray-700">
+                    ✕
+                </button>
+            </div>
+            
+            <form onsubmit="submitCustomActivity(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nama Kegiatan</label>
+                    <input type="text" id="quick-activity-name" placeholder="Masukkan nama kegiatan..." required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex space-x-3">
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                        ✅ Gunakan Sekarang
+                    </button>
+                    <button type="button" onclick="hideCustomActivityInputModal()" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                        Batal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Data Storage
+        let members = [];
+        let pembina = [];
+        let mabigus = [];
+        let attendanceRecords = [];
+        let pembinaAttendanceRecords = [];
+        let mabigusAttendanceRecords = [];
+        let currentActivity = "Latihan Rutin";
+        let customActivities = [];
+
+        // Authentication
+        function login(event) {
+            event.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (username === 'admin' && password === 'penegak123') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-header').style.display = 'block';
+                document.getElementById('main-content').style.display = 'block';
+                initializeApp();
+            } else {
+                alert('Username atau password salah!');
+            }
+        }
+
+        function logout() {
+            if (confirm('Apakah Anda yakin ingin logout?')) {
+                document.getElementById('login-screen').style.display = 'flex';
+                document.getElementById('main-header').style.display = 'none';
+                document.getElementById('main-content').style.display = 'none';
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+            }
+        }
+
+        // Initialize App
+        function initializeApp() {
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            renderAttendanceList();
+            renderPembinaAttendanceList();
+            renderMabigusAttendanceList();
+            renderMembersList();
+            renderPembinaList();
+            renderMabigusList();
+            updateStatistics();
+            generateReport();
+            updateActivitySelect();
+        }
+
+        // Date and Time
+        function updateDateTime() {
+            const now = new Date();
+            const dateOptions = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            const timeOptions = { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit' 
+            };
+
+            document.getElementById('current-date').textContent = now.toLocaleDateString('id-ID', dateOptions);
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('id-ID', timeOptions);
+        }
+
+        // Tab Management
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+
+            // Remove active class from all tab buttons
+            document.querySelectorAll('[id^="tab-"]').forEach(btn => {
+                btn.className = btn.className.replace('text-blue-600 border-b-2 border-blue-600', 'text-gray-500 hover:text-blue-600');
+            });
+
+            // Show selected tab
+            document.getElementById(`content-${tabName}`).style.display = 'block';
+            document.getElementById(`tab-${tabName}`).className = document.getElementById(`tab-${tabName}`).className.replace('text-gray-500 hover:text-blue-600', 'text-blue-600 border-b-2 border-blue-600');
+        }
+
+        // Activity Management
+        function changeActivity() {
+            const selectedActivity = document.getElementById('activity-select').value;
+            
+            if (selectedActivity === 'custom') {
+                showCustomActivityInputModal();
+                return;
+            }
+            
+            currentActivity = selectedActivity;
+            document.getElementById('activity-name').textContent = currentActivity;
+            
+            // Show/hide "Tidak Diikutkan" option for Lomba Penegak
+            const notParticipatingStats = document.getElementById('stats-not-participating');
+            if (currentActivity === 'Lomba Penegak') {
+                notParticipatingStats.style.display = 'flex';
+            } else {
+                notParticipatingStats.style.display = 'none';
+            }
+            
+            renderAttendanceList();
+            renderPembinaAttendanceList();
+            updateStatistics();
+        }
+
+        // Custom Activity Management
+        function showCustomActivityModal() {
+            document.getElementById('custom-activity-modal').style.display = 'flex';
+            renderCustomActivitiesList();
+        }
+
+        function hideCustomActivityModal() {
+            document.getElementById('custom-activity-modal').style.display = 'none';
+        }
+
+        function showCustomActivityInputModal() {
+            document.getElementById('custom-activity-input-modal').style.display = 'flex';
+            document.getElementById('quick-activity-name').focus();
+        }
+
+        function hideCustomActivityInputModal() {
+            document.getElementById('custom-activity-input-modal').style.display = 'none';
+            // Reset select to current activity
+            document.getElementById('activity-select').value = currentActivity;
+        }
+
+        function addCustomActivity(event) {
+            event.preventDefault();
+            const activityName = document.getElementById('new-activity-name').value.trim();
+            
+            if (activityName && !customActivities.includes(activityName)) {
+                customActivities.push(activityName);
+                updateActivitySelect();
+                renderCustomActivitiesList();
+                document.getElementById('new-activity-name').value = '';
+                alert('Kegiatan berhasil ditambahkan!');
+            } else if (customActivities.includes(activityName)) {
+                alert('Kegiatan sudah ada!');
+            }
+        }
+
+        function submitCustomActivity(event) {
+            event.preventDefault();
+            const activityName = document.getElementById('quick-activity-name').value.trim();
+            
+            if (activityName) {
+                // Add to custom activities if not exists
+                if (!customActivities.includes(activityName)) {
+                    customActivities.push(activityName);
+                    updateActivitySelect();
+                }
+                
+                // Set as current activity
+                currentActivity = activityName;
+                document.getElementById('activity-name').textContent = currentActivity;
+                document.getElementById('activity-select').value = activityName;
+                
+                // Hide "Tidak Diikutkan" option for custom activities
+                const notParticipatingStats = document.getElementById('stats-not-participating');
+                notParticipatingStats.style.display = 'none';
+                
+                renderAttendanceList();
+                renderPembinaAttendanceList();
+                updateStatistics();
+                
+                hideCustomActivityInputModal();
+                document.getElementById('quick-activity-name').value = '';
+            }
+        }
+
+        function deleteCustomActivity(activityName) {
+            if (confirm(`Apakah Anda yakin ingin menghapus kegiatan "${activityName}"?`)) {
+                customActivities = customActivities.filter(activity => activity !== activityName);
+                updateActivitySelect();
+                renderCustomActivitiesList();
+                
+                // If current activity is deleted, reset to default
+                if (currentActivity === activityName) {
+                    currentActivity = "Latihan Rutin";
+                    document.getElementById('activity-name').textContent = currentActivity;
+                    document.getElementById('activity-select').value = currentActivity;
+                    renderAttendanceList();
+                    renderPembinaAttendanceList();
+                    updateStatistics();
+                }
+            }
+        }
+
+        function updateActivitySelect() {
+            const select = document.getElementById('activity-select');
+            const currentValue = select.value;
+            
+            // Clear existing custom options
+            const options = select.querySelectorAll('option');
+            options.forEach(option => {
+                if (!['Latihan Rutin', 'Perkemahan', 'Bakti Sosial', 'Rapat Dewan Ambalan', 
+                      'Upacara Hari Nasional', 'Pelatihan Kepemimpinan', 'Lomba Penegak', 'custom'].includes(option.value)) {
+                    option.remove();
+                }
+            });
+            
+            // Add custom activities
+            const customOption = select.querySelector('option[value="custom"]');
+            customActivities.forEach(activity => {
+                const option = document.createElement('option');
+                option.value = activity;
+                option.textContent = activity;
+                select.insertBefore(option, customOption);
+            });
+            
+            // Restore selection if it still exists
+            if (currentValue && [...select.options].some(option => option.value === currentValue)) {
+                select.value = currentValue;
+            }
+        }
+
+        function renderCustomActivitiesList() {
+            const container = document.getElementById('custom-activities-list');
+            
+            if (customActivities.length === 0) {
+                container.innerHTML = '<p class="text-sm text-gray-500 text-center py-4">Belum ada kegiatan kustom</p>';
+                return;
+            }
+            
+            container.innerHTML = customActivities.map(activity => `
+                <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                    <span class="font-medium text-gray-800">${activity}</span>
+                    <button onclick="deleteCustomActivity('${activity}')" class="text-red-600 hover:text-red-800 text-sm">
+                        🗑️ Hapus
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // Pembina Management
+        function addPembina(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('pembina-name').value;
+            const gender = document.getElementById('pembina-gender').value;
+
+            const newPembina = {
+                id: Date.now(),
+                name: name,
+                gender: gender
+            };
+
+            pembina.push(newPembina);
+            renderPembinaList();
+            renderPembinaAttendanceList();
+            
+            // Reset form
+            event.target.reset();
+            alert('Pembina berhasil ditambahkan!');
+        }
+
+        function renderPembinaList() {
+            const container = document.getElementById('pembina-list');
+            document.getElementById('pembina-count').textContent = pembina.length;
+
+            container.innerHTML = pembina.map(p => `
+                <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                    <div class="flex-1">
+                        <h4 class="font-medium text-gray-800">${p.name}</h4>
+                        <p class="text-sm text-gray-600">Pembina ${p.gender}</p>
+                    </div>
+                    <button onclick="deletePembina(${p.id})" class="text-red-600 hover:text-red-800 text-sm">
+                        🗑️ Hapus
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function deletePembina(pembinaId) {
+            if (confirm('Apakah Anda yakin ingin menghapus pembina ini?')) {
+                pembina = pembina.filter(p => p.id !== pembinaId);
+                pembinaAttendanceRecords = pembinaAttendanceRecords.filter(record => record.pembinaId !== pembinaId);
+                renderPembinaList();
+                renderPembinaAttendanceList();
+            }
+        }
+
+        function searchPembina() {
+            const searchTerm = document.getElementById('search-pembina').value.toLowerCase();
+            const filteredPembina = pembina.filter(p => 
+                p.name.toLowerCase().includes(searchTerm) ||
+                p.gender.toLowerCase().includes(searchTerm)
+            );
+
+            const container = document.getElementById('pembina-list');
+            container.innerHTML = filteredPembina.map(p => `
+                <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                    <div class="flex-1">
+                        <h4 class="font-medium text-gray-800">${p.name}</h4>
+                        <p class="text-sm text-gray-600">Pembina ${p.gender}</p>
+                    </div>
+                    <button onclick="deletePembina(${p.id})" class="text-red-600 hover:text-red-800 text-sm">
+                        🗑️ Hapus
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // Pembina Attendance Management
+        function renderPembinaAttendanceList() {
+            const container = document.getElementById('pembina-attendance-list');
+            const today = new Date().toDateString();
+            
+            container.innerHTML = pembina.map(p => {
+                const todayRecord = pembinaAttendanceRecords.find(record => 
+                    record.pembinaId === p.id && 
+                    new Date(record.date).toDateString() === today
+                );
+                
+                const status = todayRecord ? todayRecord.status : 'absent';
+                
+                return `
+                    <div class="flex items-center justify-between p-3 border border-purple-200 rounded-lg hover:bg-purple-50">
+                        <div class="flex-1">
+                            <h4 class="font-medium text-purple-800">${p.name}</h4>
+                            <p class="text-sm text-purple-600">Pembina ${p.gender}</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="markPembinaAttendance(${p.id}, 'present')" 
+                                    class="attendance-btn px-3 py-1 text-xs font-medium rounded-md transition-all ${status === 'present' ? 'bg-green-600 text-white selected' : 'bg-green-100 text-green-700 hover:bg-green-200'}">
+                                ✅ Hadir
+                            </button>
+                            <button onclick="markPembinaAttendance(${p.id}, 'absent')" 
+                                    class="attendance-btn px-3 py-1 text-xs font-medium rounded-md transition-all ${status === 'absent' ? 'bg-red-600 text-white selected' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
+                                ❌ Tidak Hadir
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function markPembinaAttendance(pembinaId, status) {
+            const today = new Date().toDateString();
+            const existingIndex = pembinaAttendanceRecords.findIndex(record => 
+                record.pembinaId === pembinaId && 
+                new Date(record.date).toDateString() === today
+            );
+
+            const record = {
+                pembinaId: pembinaId,
+                date: new Date().toISOString(),
+                status: status,
+                activity: currentActivity,
+                time: new Date().toLocaleTimeString('id-ID')
+            };
+
+            if (existingIndex >= 0) {
+                pembinaAttendanceRecords[existingIndex] = record;
+            } else {
+                pembinaAttendanceRecords.push(record);
+            }
+
+            renderPembinaAttendanceList();
+            renderMabigusAttendanceList();
+        }
+
+        // Mabigus Management
+        function addMabigus(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('mabigus-name').value;
+            const gender = document.getElementById('mabigus-gender').value;
+            const position = document.getElementById('mabigus-position').value;
+
+            const newMabigus = {
+                id: Date.now(),
+                name: name,
+                gender: gender,
+                position: position
+            };
+
+            mabigus.push(newMabigus);
+            renderMabigusList();
+            renderMabigusAttendanceList();
+            
+            // Reset form
+            event.target.reset();
+            alert('Mabigus berhasil ditambahkan!');
+        }
+
+        function renderMabigusList() {
+            const container = document.getElementById('mabigus-list');
+            document.getElementById('mabigus-count').textContent = mabigus.length;
+
+            container.innerHTML = mabigus.map(m => `
+                <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                    <div class="flex-1">
+                        <h4 class="font-medium text-gray-800">${m.name}</h4>
+                        <p class="text-sm text-gray-600">${m.position} • ${m.gender}</p>
+                    </div>
+                    <button onclick="deleteMabigus(${m.id})" class="text-red-600 hover:text-red-800 text-sm">
+                        🗑️ Hapus
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function deleteMabigus(mabigusId) {
+            if (confirm('Apakah Anda yakin ingin menghapus mabigus ini?')) {
+                mabigus = mabigus.filter(m => m.id !== mabigusId);
+                mabigusAttendanceRecords = mabigusAttendanceRecords.filter(record => record.mabigusId !== mabigusId);
+                renderMabigusList();
+                renderMabigusAttendanceList();
+            }
+        }
+
+        function searchMabigus() {
+            const searchTerm = document.getElementById('search-mabigus').value.toLowerCase();
+            const filteredMabigus = mabigus.filter(m => 
+                m.name.toLowerCase().includes(searchTerm) ||
+                m.gender.toLowerCase().includes(searchTerm) ||
+                m.position.toLowerCase().includes(searchTerm)
+            );
+
+            const container = document.getElementById('mabigus-list');
+            container.innerHTML = filteredMabigus.map(m => `
+                <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                    <div class="flex-1">
+                        <h4 class="font-medium text-gray-800">${m.name}</h4>
+                        <p class="text-sm text-gray-600">${m.position} • ${m.gender}</p>
+                    </div>
+                    <button onclick="deleteMabigus(${m.id})" class="text-red-600 hover:text-red-800 text-sm">
+                        🗑️ Hapus
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // Mabigus Attendance Management
+        function renderMabigusAttendanceList() {
+            const container = document.getElementById('mabigus-attendance-list');
+            const today = new Date().toDateString();
+            
+            container.innerHTML = mabigus.map(m => {
+                const todayRecord = mabigusAttendanceRecords.find(record => 
+                    record.mabigusId === m.id && 
+                    new Date(record.date).toDateString() === today
+                );
+                
+                const status = todayRecord ? todayRecord.status : 'absent';
+                
+                return `
+                    <div class="flex items-center justify-between p-3 border border-orange-200 rounded-lg hover:bg-orange-50">
+                        <div class="flex-1">
+                            <h4 class="font-medium text-orange-800">${m.name}</h4>
+                            <p class="text-sm text-orange-600">${m.position} • ${m.gender}</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="markMabigusAttendance(${m.id}, 'present')" 
+                                    class="attendance-btn px-3 py-1 text-xs font-medium rounded-md transition-all ${status === 'present' ? 'bg-green-600 text-white selected' : 'bg-green-100 text-green-700 hover:bg-green-200'}">
+                                ✅ Hadir
+                            </button>
+                            <button onclick="markMabigusAttendance(${m.id}, 'absent')" 
+                                    class="attendance-btn px-3 py-1 text-xs font-medium rounded-md transition-all ${status === 'absent' ? 'bg-red-600 text-white selected' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
+                                ❌ Tidak Hadir
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function markMabigusAttendance(mabigusId, status) {
+            const today = new Date().toDateString();
+            const existingIndex = mabigusAttendanceRecords.findIndex(record => 
+                record.mabigusId === mabigusId && 
+                new Date(record.date).toDateString() === today
+            );
+
+            const record = {
+                mabigusId: mabigusId,
+                date: new Date().toISOString(),
+                status: status,
+                activity: currentActivity,
+                time: new Date().toLocaleTimeString('id-ID')
+            };
+
+            if (existingIndex >= 0) {
+                mabigusAttendanceRecords[existingIndex] = record;
+            } else {
+                mabigusAttendanceRecords.push(record);
+            }
+
+            renderMabigusAttendanceList();
+        }
+
+        // Attendance Management
+        function renderAttendanceList() {
+            const today = new Date().toDateString();
+            
+            // Separate members by gender
+            const putraMembers = members.filter(member => member.gender === 'Putra');
+            const putriMembers = members.filter(member => member.gender === 'Putri');
+            
+            // Render Putra attendance list
+            const putraContainer = document.getElementById('attendance-list-putra');
+            putraContainer.innerHTML = putraMembers.map(member => {
+                return renderMemberAttendanceRow(member, today, 'blue');
+            }).join('');
+            
+            // Render Putri attendance list
+            const putriContainer = document.getElementById('attendance-list-putri');
+            putriContainer.innerHTML = putriMembers.map(member => {
+                return renderMemberAttendanceRow(member, today, 'pink');
+            }).join('');
+
+            updateCounts();
+        }
+
+        function renderMemberAttendanceRow(member, today, themeColor) {
+            const todayRecord = attendanceRecords.find(record => 
+                record.memberId === member.id && 
+                new Date(record.date).toDateString() === today
+            );
+            
+            const status = todayRecord ? todayRecord.status : 'absent';
+            
+            let buttons = `
+                <button onclick="markAttendance(${member.id}, 'present')" 
+                        class="attendance-btn px-3 py-1 text-xs font-medium rounded-md transition-all ${status === 'present' ? 'bg-green-600 text-white selected' : 'bg-green-100 text-green-700 hover:bg-green-200'}">
+                    ✅ Hadir
+                </button>
+                <button onclick="markAttendance(${member.id}, 'late')" 
+                        class="attendance-btn px-3 py-1 text-xs font-medium rounded-md transition-all ${status === 'late' ? 'bg-yellow-600 text-white selected' : 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'}">
+                    ⏰ Terlambat
+                </button>
+                <button onclick="markAttendance(${member.id}, 'absent')" 
+                        class="attendance-btn px-3 py-1 text-xs font-medium rounded-md transition-all ${status === 'absent' ? 'bg-red-600 text-white selected' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
+                    ❌ Tidak Hadir
+                </button>
+            `;
+
+            // Add "Tidak Diikutkan" button for Lomba Penegak
+            if (currentActivity === 'Lomba Penegak') {
+                buttons += `
+                    <button onclick="markAttendance(${member.id}, 'not_participating')" 
+                            class="attendance-btn px-3 py-1 text-xs font-medium rounded-md transition-all ${status === 'not_participating' ? 'bg-gray-600 text-white selected' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">
+                        🚫 Tidak Diikutkan
+                    </button>
+                `;
+            }
+            
+            const genderIcon = member.gender === 'Putra' ? '👨' : '👩';
+            const borderColor = themeColor === 'blue' ? 'border-blue-200' : 'border-pink-200';
+            const hoverColor = themeColor === 'blue' ? 'hover:bg-blue-50' : 'hover:bg-pink-50';
+            
+            return `
+                <div class="flex items-center justify-between p-3 border ${borderColor} rounded-lg ${hoverColor}">
+                    <div class="flex-1">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-lg">${genderIcon}</span>
+                            <h4 class="font-medium text-gray-800">${member.name}</h4>
+                        </div>
+                        <p class="text-sm text-gray-600 ml-7">${member.gudep} • ${member.position} • No. ${member.number}</p>
+                    </div>
+                    <div class="flex space-x-1 flex-wrap">
+                        ${buttons}
+                    </div>
+                </div>
+            `;
+        }
+
+        function markAttendance(memberId, status) {
+            const today = new Date().toDateString();
+            const existingIndex = attendanceRecords.findIndex(record => 
+                record.memberId === memberId && 
+                new Date(record.date).toDateString() === today
+            );
+
+            const record = {
+                memberId: memberId,
+                date: new Date().toISOString(),
+                status: status,
+                activity: currentActivity,
+                time: new Date().toLocaleTimeString('id-ID')
+            };
+
+            if (existingIndex >= 0) {
+                attendanceRecords[existingIndex] = record;
+            } else {
+                attendanceRecords.push(record);
+            }
+
+            renderAttendanceList();
+            updateStatistics();
+        }
+
+        function updateCounts() {
+            const today = new Date().toDateString();
+            const todayRecords = attendanceRecords.filter(record => 
+                new Date(record.date).toDateString() === today
+            );
+
+            // Overall counts
+            const presentCount = todayRecords.filter(r => r.status === 'present' || r.status === 'late').length;
+            const absentCount = members.length - presentCount;
+
+            document.getElementById('total-members').textContent = members.length;
+            document.getElementById('present-count').textContent = presentCount;
+            document.getElementById('absent-count').textContent = absentCount;
+
+            // Gender-specific counts
+            const putraMembers = members.filter(m => m.gender === 'Putra');
+            const putriMembers = members.filter(m => m.gender === 'Putri');
+            
+            const putraMemberIds = putraMembers.map(m => m.id);
+            const putriMemberIds = putriMembers.map(m => m.id);
+            
+            const putraTodayRecords = todayRecords.filter(r => putraMemberIds.includes(r.memberId));
+            const putriTodayRecords = todayRecords.filter(r => putriMemberIds.includes(r.memberId));
+            
+            const putraPresentCount = putraTodayRecords.filter(r => r.status === 'present' || r.status === 'late').length;
+            const putriPresentCount = putriTodayRecords.filter(r => r.status === 'present' || r.status === 'late').length;
+            
+            const putraAbsentCount = putraMembers.length - putraPresentCount;
+            const putriAbsentCount = putriMembers.length - putriPresentCount;
+
+            // Update gender statistics
+            document.getElementById('putra-total').textContent = putraMembers.length;
+            document.getElementById('putra-present').textContent = putraPresentCount;
+            document.getElementById('putra-absent').textContent = putraAbsentCount;
+            
+            document.getElementById('putri-total').textContent = putriMembers.length;
+            document.getElementById('putri-present').textContent = putriPresentCount;
+            document.getElementById('putri-absent').textContent = putriAbsentCount;
+        }
+
+        function updateStatistics() {
+            const today = new Date().toDateString();
+            const todayRecords = attendanceRecords.filter(record => 
+                new Date(record.date).toDateString() === today
+            );
+
+            const presentCount = todayRecords.filter(r => r.status === 'present').length;
+            const lateCount = todayRecords.filter(r => r.status === 'late').length;
+            const notParticipatingCount = todayRecords.filter(r => r.status === 'not_participating').length;
+            const absentCount = members.length - presentCount - lateCount - notParticipatingCount;
+
+            document.getElementById('stats-present').textContent = presentCount;
+            document.getElementById('stats-late').textContent = lateCount;
+            document.getElementById('stats-absent').textContent = absentCount;
+            document.getElementById('stats-not-participating-count').textContent = notParticipatingCount;
+        }
+
+        function saveAttendance() {
+            alert('Absensi berhasil disimpan!');
+        }
+
+        // Member Management
+        function addMember(event, gender) {
+            event.preventDefault();
+            
+            const suffix = gender.toLowerCase();
+            const name = document.getElementById(`member-name-${suffix}`).value;
+            const gudep = document.getElementById(`member-gudep-${suffix}`).value;
+            const number = document.getElementById(`member-number-${suffix}`).value;
+            const position = document.getElementById(`member-position-${suffix}`).value;
+
+            const newMember = {
+                id: Date.now(),
+                name: name,
+                gudep: gudep,
+                number: number,
+                position: position,
+                gender: gender
+            };
+
+            members.push(newMember);
+            renderMembersList();
+            renderAttendanceList();
+            
+            // Reset form
+            event.target.reset();
+            alert(`Anggota ${gender} berhasil ditambahkan!`);
+        }
+
+        function renderMembersList() {
+            const container = document.getElementById('members-list');
+            document.getElementById('member-count').textContent = members.length;
+
+            // Update gender counts
+            const putraCount = members.filter(m => m.gender === 'Putra').length;
+            const putriCount = members.filter(m => m.gender === 'Putri').length;
+            document.getElementById('putra-count').textContent = putraCount;
+            document.getElementById('putri-count').textContent = putriCount;
+
+            // Sort members by gender (Putra first, then Putri)
+            const sortedMembers = [...members].sort((a, b) => {
+                if (a.gender === 'Putra' && b.gender === 'Putri') return -1;
+                if (a.gender === 'Putri' && b.gender === 'Putra') return 1;
+                return a.name.localeCompare(b.name);
+            });
+
+            container.innerHTML = sortedMembers.map(member => {
+                const genderIcon = member.gender === 'Putra' ? '👨' : '👩';
+                const genderColor = member.gender === 'Putra' ? 'text-blue-600' : 'text-pink-600';
+                const borderColor = member.gender === 'Putra' ? 'border-blue-200' : 'border-pink-200';
+                
+                return `
+                    <div class="flex items-center justify-between p-3 border ${borderColor} rounded-lg hover:bg-gray-50">
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-lg">${genderIcon}</span>
+                                <h4 class="font-medium text-gray-800">${member.name}</h4>
+                                <span class="text-xs ${genderColor} font-medium">${member.gender}</span>
+                            </div>
+                            <p class="text-sm text-gray-600 ml-7">${member.gudep} • ${member.position} • No. ${member.number}</p>
+                        </div>
+                        <button onclick="deleteMember(${member.id})" class="text-red-600 hover:text-red-800 text-sm">
+                            🗑️ Hapus
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteMember(memberId) {
+            if (confirm('Apakah Anda yakin ingin menghapus anggota ini?')) {
+                members = members.filter(member => member.id !== memberId);
+                attendanceRecords = attendanceRecords.filter(record => record.memberId !== memberId);
+                renderMembersList();
+                renderAttendanceList();
+                updateStatistics();
+            }
+        }
+
+        function searchMembers() {
+            const searchTerm = document.getElementById('search-member').value.toLowerCase();
+            const filteredMembers = members.filter(member => 
+                member.name.toLowerCase().includes(searchTerm) ||
+                member.gudep.includes(searchTerm) ||
+                member.position.toLowerCase().includes(searchTerm) ||
+                (member.gender && member.gender.toLowerCase().includes(searchTerm))
+            );
+
+            // Sort filtered members by gender
+            const sortedMembers = [...filteredMembers].sort((a, b) => {
+                if (a.gender === 'Putra' && b.gender === 'Putri') return -1;
+                if (a.gender === 'Putri' && b.gender === 'Putra') return 1;
+                return a.name.localeCompare(b.name);
+            });
+
+            const container = document.getElementById('members-list');
+            container.innerHTML = sortedMembers.map(member => {
+                const genderIcon = member.gender === 'Putra' ? '👨' : '👩';
+                const genderColor = member.gender === 'Putra' ? 'text-blue-600' : 'text-pink-600';
+                const borderColor = member.gender === 'Putra' ? 'border-blue-200' : 'border-pink-200';
+                
+                return `
+                    <div class="flex items-center justify-between p-3 border ${borderColor} rounded-lg hover:bg-gray-50">
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-lg">${genderIcon}</span>
+                                <h4 class="font-medium text-gray-800">${member.name}</h4>
+                                <span class="text-xs ${genderColor} font-medium">${member.gender || 'N/A'}</span>
+                            </div>
+                            <p class="text-sm text-gray-600 ml-7">${member.gudep} • ${member.position} • No. ${member.number}</p>
+                        </div>
+                        <button onclick="deleteMember(${member.id})" class="text-red-600 hover:text-red-800 text-sm">
+                            🗑️ Hapus
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Reports
+        function generateReport() {
+            const period = document.getElementById('report-period').value;
+            const gudep = document.getElementById('report-gudep').value;
+            
+            let filteredRecords = attendanceRecords;
+            
+            // Filter by period
+            const now = new Date();
+            if (period === 'today') {
+                filteredRecords = filteredRecords.filter(record => 
+                    new Date(record.date).toDateString() === now.toDateString()
+                );
+            } else if (period === 'week') {
+                const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                filteredRecords = filteredRecords.filter(record => 
+                    new Date(record.date) >= weekAgo
+                );
+            } else if (period === 'month') {
+                const monthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+                filteredRecords = filteredRecords.filter(record => 
+                    new Date(record.date) >= monthAgo
+                );
+            }
+
+            // Filter by gudep
+            if (gudep !== 'all') {
+                const gudepMembers = members.filter(member => member.gudep === gudep);
+                const gudepMemberIds = gudepMembers.map(member => member.id);
+                filteredRecords = filteredRecords.filter(record => 
+                    gudepMemberIds.includes(record.memberId)
+                );
+            }
+
+            // Calculate statistics
+            const totalPresent = filteredRecords.filter(r => r.status === 'present' || r.status === 'late').length;
+            const totalAbsent = filteredRecords.filter(r => r.status === 'absent').length;
+            const attendanceRate = filteredRecords.length > 0 ? Math.round((totalPresent / (totalPresent + totalAbsent)) * 100) : 0;
+
+            document.getElementById('report-total-present').textContent = totalPresent;
+            document.getElementById('report-total-absent').textContent = totalAbsent;
+            document.getElementById('report-attendance-rate').textContent = attendanceRate + '%';
+
+            // Generate table
+            const groupedByDate = {};
+            filteredRecords.forEach(record => {
+                const date = new Date(record.date).toDateString();
+                if (!groupedByDate[date]) {
+                    groupedByDate[date] = { present: 0, absent: 0, activity: record.activity };
+                }
+                if (record.status === 'present' || record.status === 'late') {
+                    groupedByDate[date].present++;
+                } else if (record.status === 'absent') {
+                    groupedByDate[date].absent++;
+                }
+            });
+
+            const tableBody = document.getElementById('report-table');
+            tableBody.innerHTML = Object.entries(groupedByDate).map(([date, data]) => {
+                const total = data.present + data.absent;
+                const percentage = total > 0 ? Math.round((data.present / total) * 100) : 0;
+                return `
+                    <tr class="border-b">
+                        <td class="px-4 py-2">${new Date(date).toLocaleDateString('id-ID')}</td>
+                        <td class="px-4 py-2">${data.activity}</td>
+                        <td class="px-4 py-2 text-center text-green-600 font-medium">${data.present}</td>
+                        <td class="px-4 py-2 text-center text-red-600 font-medium">${data.absent}</td>
+                        <td class="px-4 py-2 text-center font-medium">${percentage}%</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Update member list display
+            updateMembersList();
+        }
+
+        function updateMembersList() {
+            const gudep = document.getElementById('report-gudep').value;
+            let displayMembers = members;
+
+            if (gudep !== 'all') {
+                displayMembers = members.filter(member => member.gudep === gudep);
+            }
+
+            // Count by gudep
+            const gudep003Count = members.filter(m => m.gudep === '08.003').length;
+            const gudep004Count = members.filter(m => m.gudep === '08.004').length;
+
+            document.getElementById('report-gudep-003-count').textContent = gudep003Count;
+            document.getElementById('report-gudep-004-count').textContent = gudep004Count;
+
+            // Display member list
+            const membersList = document.getElementById('report-members-list');
+            membersList.innerHTML = displayMembers.map(member => `
+                <div class="flex items-center justify-between p-2 border border-gray-200 rounded text-sm">
+                    <div class="flex-1">
+                        <span class="font-medium">${member.name}</span>
+                        <span class="text-gray-600 ml-2">(${member.gudep})</span>
+                    </div>
+                    <div class="text-xs text-gray-500">
+                        ${member.position}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function exportReportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const period = document.getElementById('report-period').value;
+            const gudep = document.getElementById('report-gudep').value;
+            
+            let periodText = '';
+            switch(period) {
+                case 'today': periodText = 'Harian'; break;
+                case 'week': periodText = 'Mingguan'; break;
+                case 'month': periodText = 'Bulanan'; break;
+                default: periodText = 'Semua Data';
+            }
+
+            // Header
+            doc.setFontSize(16);
+            doc.setFont(undefined, 'bold');
+            doc.text('LAPORAN ABSENSI PRAMUKA PENEGAK', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(12);
+            doc.text('Gugus Depan 08.003 & 08.004', 105, 30, { align: 'center' });
+            
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            doc.text(`Laporan: ${periodText}`, 20, 45);
+            doc.text(`Gugus Depan: ${gudep === 'all' ? 'Semua' : gudep}`, 20, 52);
+            doc.text(`Tanggal Export: ${new Date().toLocaleDateString('id-ID')}`, 20, 59);
+
+            let yPos = 75;
+
+            // Statistics
+            const totalPresent = parseInt(document.getElementById('report-total-present').textContent);
+            const totalAbsent = parseInt(document.getElementById('report-total-absent').textContent);
+            const attendanceRate = document.getElementById('report-attendance-rate').textContent;
+
+            doc.setFont(undefined, 'bold');
+            doc.text('RINGKASAN KEHADIRAN', 20, yPos);
+            yPos += 10;
+            
+            doc.setFont(undefined, 'normal');
+            doc.text(`Total Hadir: ${totalPresent}`, 20, yPos);
+            doc.text(`Total Tidak Hadir: ${totalAbsent}`, 80, yPos);
+            doc.text(`Tingkat Kehadiran: ${attendanceRate}`, 140, yPos);
+            yPos += 15;
+
+            // Member List
+            doc.setFont(undefined, 'bold');
+            doc.text('DAFTAR ANGGOTA TERDAFTAR', 20, yPos);
+            yPos += 10;
+
+            doc.setFont(undefined, 'normal');
+            let displayMembers = members;
+            if (gudep !== 'all') {
+                displayMembers = members.filter(member => member.gudep === gudep);
+            }
+
+            displayMembers.forEach((member, index) => {
+                if (yPos > 270) {
+                    doc.addPage();
+                    yPos = 20;
+                }
+                doc.text(`${index + 1}. ${member.name} (${member.gudep}) - ${member.position}`, 20, yPos);
+                yPos += 7;
+            });
+
+            // Pembina List
+            if (yPos > 250) {
+                doc.addPage();
+                yPos = 20;
+            }
+            
+            yPos += 10;
+            doc.setFont(undefined, 'bold');
+            doc.text('DAFTAR PEMBINA', 20, yPos);
+            yPos += 10;
+
+            doc.setFont(undefined, 'normal');
+            pembina.forEach((p, index) => {
+                if (yPos > 270) {
+                    doc.addPage();
+                    yPos = 20;
+                }
+                doc.text(`${index + 1}. ${p.name} - Pembina ${p.gender}`, 20, yPos);
+                yPos += 7;
+            });
+
+            // Mabigus List
+            if (yPos > 250) {
+                doc.addPage();
+                yPos = 20;
+            }
+            
+            yPos += 10;
+            doc.setFont(undefined, 'bold');
+            doc.text('DAFTAR MABIGUS', 20, yPos);
+            yPos += 10;
+
+            doc.setFont(undefined, 'normal');
+            mabigus.forEach((m, index) => {
+                if (yPos > 270) {
+                    doc.addPage();
+                    yPos = 20;
+                }
+                doc.text(`${index + 1}. ${m.name} - ${m.position} (${m.gender})`, 20, yPos);
+                yPos += 7;
+            });
+
+            // Attendance Records
+            if (attendanceRecords.length > 0) {
+                if (yPos > 230) {
+                    doc.addPage();
+                    yPos = 20;
+                }
+                
+                yPos += 15;
+                doc.setFont(undefined, 'bold');
+                doc.text('RIWAYAT KEHADIRAN', 20, yPos);
+                yPos += 10;
+
+                doc.setFont(undefined, 'normal');
+                
+                // Filter records based on current filter settings
+                let filteredRecords = attendanceRecords;
+                const now = new Date();
+                
+                if (period === 'today') {
+                    filteredRecords = filteredRecords.filter(record => 
+                        new Date(record.date).toDateString() === now.toDateString()
+                    );
+                } else if (period === 'week') {
+                    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    filteredRecords = filteredRecords.filter(record => 
+                        new Date(record.date) >= weekAgo
+                    );
+                } else if (period === 'month') {
+                    const monthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+                    filteredRecords = filteredRecords.filter(record => 
+                        new Date(record.date) >= monthAgo
+                    );
+                }
+
+                if (gudep !== 'all') {
+                    const gudepMembers = members.filter(member => member.gudep === gudep);
+                    const gudepMemberIds = gudepMembers.map(member => member.id);
+                    filteredRecords = filteredRecords.filter(record => 
+                        gudepMemberIds.includes(record.memberId)
+                    );
+                }
+
+                filteredRecords.forEach(record => {
+                    const member = members.find(m => m.id === record.memberId);
+                    if (member) {
+                        if (yPos > 270) {
+                            doc.addPage();
+                            yPos = 20;
+                        }
+                        const statusText = record.status === 'present' ? 'Hadir' : 
+                                         record.status === 'late' ? 'Terlambat' : 
+                                         record.status === 'not_participating' ? 'Tidak Diikutkan' : 'Tidak Hadir';
+                        doc.text(`${new Date(record.date).toLocaleDateString('id-ID')} - ${member.name} - ${statusText} - ${record.activity}`, 20, yPos);
+                        yPos += 6;
+                    }
+                });
+            }
+
+            // Save PDF
+            const filename = `laporan-${periodText.toLowerCase()}-${new Date().toISOString().split('T')[0]}.pdf`;
+            doc.save(filename);
+        }
+
+        function exportReport() {
+            const period = document.getElementById('report-period').value;
+            const gudep = document.getElementById('report-gudep').value;
+            
+            let reportData = "LAPORAN ABSENSI PRAMUKA PENEGAK\n";
+            reportData += "Gugus Depan 08.003 & 08.004\n";
+            reportData += "=================================\n\n";
+            reportData += `Periode: ${period}\n`;
+            reportData += `Gugus Depan: ${gudep === 'all' ? 'Semua' : gudep}\n`;
+            reportData += `Tanggal Export: ${new Date().toLocaleDateString('id-ID')}\n\n`;
+            
+            // Add member list
+            reportData += "DAFTAR ANGGOTA:\n";
+            members.forEach(member => {
+                reportData += `- ${member.name} (${member.gudep}) - ${member.position}\n`;
+            });
+            
+            // Add pembina list
+            reportData += "\nDAFTAR PEMBINA:\n";
+            pembina.forEach(p => {
+                reportData += `- ${p.name} - Pembina ${p.gender}\n`;
+            });
+            
+            // Add mabigus list
+            reportData += "\nDAFTAR MABIGUS:\n";
+            mabigus.forEach(m => {
+                reportData += `- ${m.name} - ${m.position} (${m.gender})\n`;
+            });
+            
+            reportData += "\nRIWAYAT KEHADIRAN ANGGOTA:\n";
+            attendanceRecords.forEach(record => {
+                const member = members.find(m => m.id === record.memberId);
+                if (member) {
+                    reportData += `${new Date(record.date).toLocaleDateString('id-ID')} - ${member.name} - ${record.status} - ${record.activity}\n`;
+                }
+            });
+
+            reportData += "\nRIWAYAT KEHADIRAN PEMBINA:\n";
+            pembinaAttendanceRecords.forEach(record => {
+                const p = pembina.find(pb => pb.id === record.pembinaId);
+                if (p) {
+                    reportData += `${new Date(record.date).toLocaleDateString('id-ID')} - ${p.name} - ${record.status} - ${record.activity}\n`;
+                }
+            });
+
+            reportData += "\nRIWAYAT KEHADIRAN MABIGUS:\n";
+            mabigusAttendanceRecords.forEach(record => {
+                const m = mabigus.find(mb => mb.id === record.mabigusId);
+                if (m) {
+                    reportData += `${new Date(record.date).toLocaleDateString('id-ID')} - ${m.name} - ${record.status} - ${record.activity}\n`;
+                }
+            });
+
+            // Create and download file
+            const blob = new Blob([reportData], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `laporan-absensi-${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9779d4f6f4b89d02',t:'MTc1NjYxNTAzOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
